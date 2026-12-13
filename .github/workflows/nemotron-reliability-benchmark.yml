@@ -1,0 +1,74 @@
+name: Forge Nemotron reliability benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - benchmarks/nemotron/run-trigger.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forge-nemotron-reliability-benchmark
+  cancel-in-progress: false
+
+jobs:
+  key-check:
+    name: Check NVIDIA_API_KEY secret
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Skip Nemotron when the secret is not configured
+        id: check
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          if [ -n "$NVIDIA_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Nemotron disabled::NVIDIA_API_KEY is not configured, so this workflow was skipped. Add it under Settings > Secrets and variables > Actions to enable Nemotron."
+          fi
+
+  benchmark:
+    name: Benchmark ${{ matrix.model_key }}
+    needs: key-check
+    if: needs.key-check.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - model_key: lightning-30b
+            model: nvidia/nemotron-3.5-lightning-30b-a3b
+          - model_key: ultra-550b
+            model: nvidia/nemotron-3-ultra-550b-a55b
+    steps:
+      - name: Checkout benchmark harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Run unchanged V1 task suite
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: ${{ matrix.model }}
+        run: node benchmarks/nemotron/run.mjs
+
+      - name: Upload model results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nemotron-reliability-${{ matrix.model_key }}
+          path: |
+            nemotron-benchmark-results.json
+            nemotron-benchmark-report.md
+          if-no-files-found: warn
+          retention-days: 30

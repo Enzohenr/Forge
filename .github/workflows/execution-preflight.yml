@@ -1,0 +1,75 @@
+name: Forge execution preflight
+run-name: 'Forge execution: ${{ inputs.forge_execution_id }}'
+
+on:
+  workflow_dispatch:
+    inputs:
+      forge_execution_id:
+        description: Forge execution correlation ID
+        required: true
+        type: string
+      forge_task_id:
+        description: Forge task correlation ID
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: forge-preflight-${{ inputs.forge_execution_id }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Validate request and publish blocked result
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate identifiers and create preflight result
+        id: preflight
+        env:
+          FORGE_EXECUTION_ID: ${{ inputs.forge_execution_id }}
+          FORGE_TASK_ID: ${{ inputs.forge_task_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from "node:fs";
+
+          const executionId = process.env.FORGE_EXECUTION_ID ?? "";
+          const taskId = process.env.FORGE_TASK_ID ?? "";
+          const safeId = /^[A-Za-z0-9._-]{1,100}$/;
+
+          if (!safeId.test(executionId) || !safeId.test(taskId)) {
+            throw new Error("Forge preflight rejected an invalid identifier.");
+          }
+
+          const result = {
+            execution_id: executionId,
+            task_id: taskId,
+            status: "blocked",
+            changed_files: [],
+            tests: [
+              {
+                name: "preflight-input-validation",
+                status: "passed"
+              }
+            ],
+            artifacts: [],
+            limitations: [
+              "Preflight only: agent execution, provider calls, repository writes and user-code execution are disabled."
+            ]
+          };
+
+          writeFileSync("forge-result.json", JSON.stringify(result, null, 2) + "\n", {
+            encoding: "utf8",
+            flag: "wx"
+          });
+          NODE
+
+      - name: Upload normalized preflight result
+        if: steps.preflight.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: forge-result-${{ inputs.forge_execution_id }}
+          path: forge-result.json
+          if-no-files-found: error
+          retention-days: 1

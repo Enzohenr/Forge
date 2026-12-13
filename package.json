@@ -1,0 +1,19 @@
+{
+  "name": "forge-framework",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provider-neutral policies and templates for AI-assisted software engineering.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check bin/forge.mjs && node --check adapters/host/config-adapters.mjs && node --check adapters/host/cli-args.mjs && node --check adapters/host/bootstrap.mjs && node --check adapters/host/http-service.mjs && node --check adapters/execution/contract.mjs && node --check core/runtime/execution-controller.mjs && node --check adapters/github/actions-execution.mjs && node --check adapters/github/rest-client.mjs && node --check adapters/github/artifact-decoder.mjs && node --check adapters/github/execution-host.mjs && node --check adapters/storage/json-execution-store.mjs && node --check core/policies/execution-selection.mjs && node --check core/policies/dependencies.mjs && node --check core/policies/project-sync.mjs && node --check core/policies/branch-cleanup.mjs && node --check core/policies/execution-outcome.mjs && node --check core/config/load-config.mjs && node --check core/runtime/agent-runtime.mjs && node --check core/runtime/workspace-manager.mjs && node --check adapters/github/read-only.mjs && node --check adapters/providers/contract.mjs && node --check benchmarks/nemotron/run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ajv": "8.17.1",
+    "yaml": "2.8.1"
+  }
+}

@@ -1,0 +1,87 @@
+forge:
+  schema_version: 1
+
+project:
+  id: example-project
+  name: Example Project
+
+repository:
+  provider: github
+  base_branch: main
+  branch_pattern: "agent/{task_id}-{workstream}-{slug}"
+
+workflow:
+  require_human_authorization: true
+  require_pull_request: true
+  require_independent_review: true
+  require_integrated_validation: true
+  default_integrator_role: coordinator
+
+execution:
+  mode: github_actions
+  runtime_enabled: false
+  adapters:
+    github_actions:
+      enabled: true
+    native_backend:
+      enabled: false
+      kind: null
+  label_prefixes:
+    type: "type:"
+    workstream: "workstream:"
+    model: "model:"
+    size: "size:"
+  audit_type: audit
+  blocking_labels:
+    - status:blocked
+    - status:waiting
+  profiles:
+    default: developer
+    audit: technical-auditor
+    workstreams:
+      backend: backend-developer
+      frontend: frontend-developer
+      quality: qa-reviewer
+  models:
+    default:
+      provider: sample-provider
+      id: sample-model
+    balanced:
+      provider: sample-provider
+      id: sample-model
+  budgets:
+    default:
+      max_steps: 30
+      timeout_minutes: 30
+    small:
+      max_steps: 20
+      timeout_minutes: 15
+    medium:
+      max_steps: 50
+      timeout_minutes: 45
+    large:
+      max_steps: 90
+      timeout_minutes: 90
+
+providers:
+  sample-provider:
+    enabled: false
+    models:
+      - sample-model
+    credential_env: SAMPLE_PROVIDER_API_KEY
+
+validation:
+  commands:
+    - id: unit
+      command: "npm test"
+    - id: build
+      command: "npm run build"
+
+integrations:
+  github_projects:
+    enabled: false
+  dependency_dispatch:
+    enabled: false
+  branch_cleanup:
+    enabled: false
+    dry_run: true

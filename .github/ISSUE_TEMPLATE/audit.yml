@@ -1,0 +1,40 @@
+name: Technical audit / investigation
+description: Define an evidence-based investigation
+title: "[AUDIT] "
+labels: ["type:audit"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective / question
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+    validations:
+      required: true
+  - type: checkboxes
+    id: review_types
+    attributes:
+      label: Review types
+      options:
+        - label: Static
+        - label: Dynamic
+        - label: Documentary
+        - label: Integration
+  - type: textarea
+    id: components
+    attributes:
+      label: Components to examine
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Expected evidence and deliverables
+    validations:
+      required: true
+  - type: textarea
+    id: decision
+    attributes:
+      label: Decision this investigation should inform

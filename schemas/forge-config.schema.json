@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enzohenr/Forge/schemas/forge-config.schema.json",
+  "title": "Forge project configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["forge", "project", "repository", "workflow", "execution", "providers", "integrations"],
+  "properties": {
+    "forge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version"],
+      "properties": { "schema_version": { "const": 1 } }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "base_branch"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "base_branch": { "type": "string", "minLength": 1 },
+        "branch_pattern": { "type": "string" }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["require_human_authorization", "require_pull_request", "require_independent_review", "require_integrated_validation"],
+      "properties": {
+        "require_human_authorization": { "type": "boolean" },
+        "require_pull_request": { "type": "boolean" },
+        "require_independent_review": { "type": "boolean" },
+        "require_integrated_validation": { "type": "boolean" },
+        "default_integrator_role": { "type": "string" }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label_prefixes", "profiles", "models", "budgets", "blocking_labels"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["github_actions", "native_backend"] },
+        "runtime_enabled": { "type": "boolean", "default": false },
+        "adapters": {
+          "type": "object",
+          "properties": {
+            "github_actions": { "type": "object", "required": ["enabled"], "properties": { "enabled": { "type": "boolean" } }, "additionalProperties": false },
+            "native_backend": { "type": "object", "required": ["enabled"], "properties": { "enabled": { "type": "boolean" }, "kind": { "type": ["string", "null"] } }, "additionalProperties": false }
+          },
+          "additionalProperties": false
+        },
+        "label_prefixes": { "type": "object", "additionalProperties": { "type": "string" } },
+        "audit_type": { "type": "string" },
+        "blocking_labels": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "profiles": {
+          "type": "object",
+          "required": ["default", "audit"],
+          "properties": {
+            "default": { "type": "string" },
+            "audit": { "type": "string" },
+            "workstreams": { "type": "object", "additionalProperties": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "models": {
+          "type": "object",
+          "required": ["default"],
+          "additionalProperties": {
+            "type": "object",
+            "required": ["provider", "id"],
+            "properties": {
+              "provider": { "type": "string" },
+              "id": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "budgets": {
+          "type": "object",
+          "required": ["default"],
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "max_steps": { "type": "integer", "minimum": 1 },
+              "timeout_minutes": { "type": "integer", "minimum": 1 }
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["enabled", "models"],
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "models": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "credential_env": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "command"],
+            "properties": {
+              "id": { "type": "string" },
+              "command": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "integrations": {
+      "type": "object",
+      "required": ["github_projects", "dependency_dispatch", "branch_cleanup"],
+      "properties": {
+        "github_projects": { "type": "object", "required": ["enabled"], "properties": { "enabled": { "type": "boolean" } }, "additionalProperties": false },
+        "dependency_dispatch": { "type": "object", "required": ["enabled"], "properties": { "enabled": { "type": "boolean" } }, "additionalProperties": false },
+        "branch_cleanup": {
+          "type": "object",
+          "required": ["enabled", "dry_run"],
+          "properties": { "enabled": { "type": "boolean" }, "dry_run": { "type": "boolean" } },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

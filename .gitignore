@@ -1,0 +1,8 @@
+# Dependencias instaladas por npm install / npm ci
+node_modules/
+
+# Resultados locales de ejecuciones y auditorías
+forge-result.json
+nemotron-benchmark-results.json
+nemotron-benchmark-report.md
+nemotron-audit-report.md

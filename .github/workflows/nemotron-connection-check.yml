@@ -1,0 +1,108 @@
+name: Forge Nemotron connection check
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model to check (one short call)"
+        required: true
+        default: nvidia/nemotron-3.5-lightning-30b-a3b
+        type: choice
+        options:
+          - nvidia/nemotron-3.5-lightning-30b-a3b
+          - nvidia/nemotron-3-ultra-550b-a55b
+
+permissions: {}
+
+concurrency:
+  group: forge-nemotron-connection-check
+  cancel-in-progress: false
+
+jobs:
+  key-check:
+    name: Check NVIDIA_API_KEY secret
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Skip Nemotron when the secret is not configured
+        id: check
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+        run: |
+          if [ -n "$NVIDIA_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Nemotron disabled::NVIDIA_API_KEY is not configured, so this workflow was skipped. Add it under Settings > Secrets and variables > Actions to enable Nemotron."
+          fi
+
+  connection-check:
+    name: Verify NVIDIA Nemotron API access
+    needs: key-check
+    if: needs.key-check.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call Nemotron through NVIDIA Build
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_MODEL: ${{ inputs.model }}
+        run: |
+          node --input-type=module <<'NODE'
+          const apiKey = process.env.NVIDIA_API_KEY;
+          if (!apiKey) {
+            throw new Error("NVIDIA_API_KEY secret is missing.");
+          }
+
+          const model = process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 180000);
+
+          try {
+            const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+              method: "POST",
+              headers: {
+                authorization: `Bearer ${apiKey}`,
+                "content-type": "application/json"
+              },
+              body: JSON.stringify({
+                model,
+                messages: [{
+                  role: "user",
+                  content: "Reply with exactly FORGE_NVIDIA_CONNECTION_OK and nothing else."
+                }],
+                temperature: 0,
+                // Nemotron models reason before answering; 32 tokens ran out before the reply.
+                max_tokens: 2048,
+                stream: false
+              }),
+              signal: controller.signal
+            });
+
+            if (!response.ok) {
+              const detail = (await response.text()).replace(/\s+/g, " ").slice(0, 300);
+              throw new Error(`NVIDIA API request failed with HTTP ${response.status} for ${model}: ${detail}`);
+            }
+
+            const payload = await response.json();
+            const choice = payload?.choices?.[0];
+            const answer = choice?.message?.content?.trim();
+
+            if (typeof answer !== "string" || !answer.includes("FORGE_NVIDIA_CONNECTION_OK")) {
+              console.log(`finish_reason: ${choice?.finish_reason ?? "n/a"}`);
+              console.log(`content (first 200 chars): ${JSON.stringify((answer ?? "").slice(0, 200))}`);
+              if (payload?.usage) console.log(`completion_tokens: ${payload.usage.completion_tokens ?? "n/a"}`);
+              throw new Error("NVIDIA API responded, but the connection challenge was not completed.");
+            }
+
+            console.log(`NVIDIA connection verified. Model: ${payload.model ?? model}`);
+            console.log("Challenge: FORGE_NVIDIA_CONNECTION_OK");
+            if (payload.usage) {
+              console.log(`Tokens — prompt: ${payload.usage.prompt_tokens ?? "n/a"}, completion: ${payload.usage.completion_tokens ?? "n/a"}`);
+            }
+          } finally {
+            clearTimeout(timeout);
+          }
+          NODE
