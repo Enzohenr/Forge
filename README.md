@@ -97,12 +97,21 @@ Las partes apagadas tienen contratos, políticas y pruebas, pero no deben habili
 - [Integración con NVIDIA Nemotron](docs/NVIDIA-NEMOTRON.md)
 - [Benchmark de confiabilidad de Nemotron](docs/NEMOTRON-RELIABILITY-BENCHMARK.md)
 
+## Configurar GitHub después de usar la plantilla
+
+"Use this template" copia los archivos, pero no la configuración del repositorio. En tu copia, haz esto una vez:
+
+1. **Proteger `main`:** en **Settings → Rules → Rulesets**, elige **New ruleset → Import a ruleset**, sube [`.github/rulesets/main.json`](.github/rulesets/main.json) y pulsa **Create**. La regla impide borrar `main` y reescribir su historia, y exige un Pull Request con la prueba `test` en verde. Ese nombre debe coincidir con el job de la [CI](.github/workflows/core-tests.yml); si lo cambias, cambia ambos.
+2. **Borrar ramas al fusionar:** en **Settings → General**, activa **Automatically delete head branches**.
+3. **Crear las etiquetas** `type:task`, `type:bug` y `type:audit` en **Issues → Labels**. Las plantillas de Issue las asignan, y GitHub las ignora si no existen.
+4. **Nemotron (opcional):** agrega el secreto `NVIDIA_API_KEY` en **Settings → Secrets and variables → Actions**.
+
 ## Adoptar Forge
 
 1. Leer la metodología y decidir qué controles corresponden al riesgo y la escala del proyecto.
 2. Definir el responsable humano y la autoridad del coordinador.
 3. Adaptar workstreams, etiquetas, criterios de aceptación y comandos de validación.
-4. Configurar permisos del repositorio y protección de ramas para que se cumpla el flujo previsto.
+4. Configurar permisos del repositorio y protección de ramas para que se cumpla el flujo previsto (ver [Configurar GitHub después de usar la plantilla](#configurar-github-después-de-usar-la-plantilla)).
 5. Copiar y adaptar los perfiles reutilizables y las plantillas de proyecto.
 6. Validar la configuración del proyecto y ejecutar las pruebas de políticas del núcleo.
 7. Agregar integraciones de proveedores y automatización solo después de revisar permisos y efectos secundarios.
