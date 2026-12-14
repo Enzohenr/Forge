@@ -9,6 +9,12 @@ Forge mantiene una metodología y políticas comunes, pero permite delegar la ej
 
 Seleccionar una modalidad no autoriza ejecuciones. Se requieren dos puertas independientes: habilitación del host (runtimeEnabled) y habilitación declarativa del proyecto (execution.runtime_enabled). Ambas permanecen desactivadas por defecto.
 
+## Previsualizar una asignación por etiquetas
+
+En una copia de Forge, `provider:<id>` selecciona un único proveedor configurado. `forge:request` registra por separado una solicitud de ejecución. La solicitud no autoriza, no dispara un workflow y no habilita el runtime. Una selección ambigua o incompatible con el modelo queda bloqueada.
+
+Ejecuta `node bin/forge-preview-request.mjs < solicitud.json`. El JSON contiene `issue` (`number`, `state: "open"`, `labels`) y `config` (la configuración del proyecto como objeto JSON; no incluyas claves ni secretos). Por ejemplo, si `mi-proveedor` está configurado, compara una prueba con `["provider:mi-proveedor"]` y otra con `["provider:mi-proveedor", "forge:request"]`. Solo cambia `requested`; `authorized` y `dispatch` siguen en `false`. Para ejecutar hace falta autorización humana y los controles del host, incluidos los que evitan tomar dos veces la misma tarea.
+
 ## Contrato y Controller
 
 `adapters/execution/contract.mjs` define el ciclo de vida asíncrono: `start`, `getStatus`, `cancel` y `collectResult`. `core/runtime/execution-controller.mjs` coordina estas operaciones sin implementar proveedores, workspaces, credenciales ni ejecución de agentes.
